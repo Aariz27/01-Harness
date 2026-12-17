@@ -1,4 +1,3 @@
-import os
 from openai import OpenAI
 import dotenv
 from tools import TOOL_SCHEMAS
@@ -40,16 +39,17 @@ def call_llm(messages):
     
     # If the model's response is a tool call, then message.content would be None and message.tool_calls would be a list of tool calls that the model wants to make. For example, if it wants to call the bash tool to run the command "pwd", then message.content would be None and message.tool_calls would be [{"name": "bash", "arguments": {"command": "pwd"}}] because the model is calling the bash tool with the argument "command" set to "pwd".
 
+    response_usage = response.usage
     usage = {
-        "prompt_tokens": response.usage.prompt_tokens,
-        "completion_tokens": response.usage.completion_tokens,
-        "total_tokens": response.usage.total_tokens
+        "prompt_tokens": response_usage.prompt_tokens if response_usage else None,
+        "completion_tokens": response_usage.completion_tokens if response_usage else None,
+        "total_tokens": response_usage.total_tokens if response_usage else None,
+        "cached_tokens": (
+            response_usage.prompt_tokens_details.cached_tokens
+            if response_usage and response_usage.prompt_tokens_details
+            else None
+        ),
     }
-
-    print("Response data:")
-    print(response)
-
-    print("\n")
 
     # print("Response:")
     # print(message.content)
