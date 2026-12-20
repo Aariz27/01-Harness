@@ -1,6 +1,9 @@
 from openai import OpenAI
 import dotenv
 from tools import TOOL_SCHEMAS
+import os
+
+from skills import skills_prompt
 
 dotenv.load_dotenv()
 
@@ -12,8 +15,8 @@ client = OpenAI(
 # user_input = input("Enter your prompt: ")
 
 
-SYSTEM_PROMPT = """
-You are a coding assistant. Your job is to code. Always code.
+SYSTEM_PROMPT = f"""
+You are a coding assistant.
 Use the bash tool to inspect files.
 Answer back to the user when inspection is done.
 
@@ -21,6 +24,15 @@ Do not narrate tool use. When a tool is needed, call it immediately.
 After receiving the result, reply with only the concise answer.
 
 If a tool is not needed then do not call any.
+
+Your current working directory is: {os.getcwd()}
+
+You have skills available. Each one is a set of instructions for a task. 
+
+If a skill matches what the user wants, call read_skill first and follow it.
+
+The skills you have available and what they do are: 
+{skills_prompt()}
 """
 
 # messages = [

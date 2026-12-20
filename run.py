@@ -1,5 +1,10 @@
+from functools import lru_cache
 import json
+import os
+import urllib.request
+from urllib.parse import urlparse
 
+import dotenv
 from rich.console import Console
 from rich.markdown import Markdown
 from rich.panel import Panel
@@ -25,13 +30,44 @@ def _format_count(value: int | None) -> str:
 def _fresh_prompt_tokens(usage: dict[str, int | None]) -> int | None:
     prompt_tokens = usage.get("prompt_tokens")
     cached_tokens = usage.get("cached_tokens")
-    if (
-        prompt_tokens is None
-        or cached_tokens is None
-        or not 0 <= cached_tokens <= prompt_tokens
-    ):
+    if prompt_tokens is None:
+        return None
+    if cached_tokens is None:
+        return prompt_tokens
+    if not 0 <= cached_tokens <= prompt_tokens:
         return None
     return prompt_tokens - cached_tokens
+
+
+@lru_cache(maxsize=1)
+def _get_context_window() -> int | None:
+    """Query LM Studio's /api/v0/models once for the loaded model's context length."""
+    base_url = dotenv.get_key(".env", "BASE_URL") or os.getenv("BASE_URL")
+    if not base_url:
+        return None
+    parsed = urlparse(base_url)
+    if not parsed.scheme or not parsed.netloc:
+        return None
+    models_url = f"{parsed.scheme}://{parsed.netloc}/api/v0/models"
+    try:
+        with urllib.request.urlopen(models_url, timeout=0.5) as resp:
+            data = json.loads(resp.read())
+    except Exception:
+        return None
+
+    for model in data.get("data", []):
+        if model.get("state") == "loaded":
+            return model.get("loaded_context_length") or model.get("max_context_length")
+    return None
+
+
+def _format_context_used(tokens: int | None, context_window: int | None) -> str:
+    if tokens is None:
+        return "n/a"
+    if context_window:
+        pct = (tokens / context_window) * 100
+        return f"{tokens:,} / {context_window:,} ({pct:.1f}%)"
+    return f"{tokens:,}"
 
 
 def _update_totals(totals: dict[str, int | None], usage: dict[str, int | None]) -> None:
@@ -69,10 +105,16 @@ def _show_usage(
     table.add_column("Cached input", justify="right")
     table.add_column("Uncached input", justify="right")
     table.add_column("Completion / output", justify="right")
+    table.add_column("Context used", justify="right")
     table.add_column("Total", justify="right")
 
+    context_window = _get_context_window()
+    current_context = call_values["total_tokens"] or call_values["prompt_tokens"]
+    context_str = _format_context_used(current_context, context_window)
+
     def values_row(values: dict[str, int | None]) -> list[str]:
-        return [_format_count(values[field]) for field in USAGE_FIELDS]
+        formatted = [_format_count(values[field]) for field in USAGE_FIELDS]
+        return [*formatted[:-1], context_str, formatted[-1]]
 
     table.add_row(f"Call {turn}", *values_row(call_values))
     table.add_row("Session total", *values_row(totals), style="cyan")
