@@ -13,6 +13,7 @@ from rich.table import Table
 from rich.text import Text
 
 from agent import run_agent
+from todos import active_form, todos_prompt
 
 USAGE_FIELDS = (
     "prompt_tokens",
@@ -128,7 +129,15 @@ def _render_event(
 ) -> None:
     event_type = event["type"]
 
-    if event_type == "usage":
+    if event_type == "reminder":
+        console.print(
+            Panel(
+                Text(str(event["content"]), style="dim"),
+                title=f"Context · model call {event['turn']}",
+                border_style="dim",
+            )
+        )
+    elif event_type == "usage":
         _show_usage(console, event["turn"], event["usage"], totals)
     elif event_type == "tool_call":
         arguments = json.dumps(event["arguments"], indent=2, ensure_ascii=False)
@@ -147,6 +156,16 @@ def _render_event(
                 border_style="yellow",
             )
         )
+        if event["name"] == "write_todos" and todos_prompt():
+            current = active_form()
+            console.print(
+                Panel(
+                    Text(todos_prompt()),
+                    title="Todo list",
+                    subtitle=f"Active: {current}" if current else None,
+                    border_style="magenta",
+                )
+            )
     elif event_type == "final_answer":
         answer = event["content"]
         content = Markdown(answer) if isinstance(answer, str) and answer else Text(
@@ -179,3 +198,4 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
+

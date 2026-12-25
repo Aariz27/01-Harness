@@ -1,8 +1,12 @@
 from llm import SYSTEM_PROMPT, call_llm
-from tools import TOOLS
+from tools import TOOLS, CRITICAL_TOOLS
 import json
 from context import reminder
 from datetime import datetime
+from permissions import PROJECT
+from permissions import PROTECTED
+from pathlib import Path
+
 
 messages = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -13,7 +17,10 @@ def run_agent(user_input, on_event=None):
     turn = 0
 
     while True:
-        message, usage = call_llm(messages + [reminder()]) # right now, messages is just the user input and the system propmt
+        rem = reminder()
+        if on_event:
+            on_event({"type": "reminder", "turn": turn + 1, "content": rem["content"]})
+        message, usage = call_llm(messages + [rem]) # right now, messages is just the user input and the system propmt
         turn += 1
 
         if on_event:
@@ -61,6 +68,8 @@ def run_agent(user_input, on_event=None):
                     "arguments": args,
                 })
 
+            if name in CRITICAL_TOOLS:
+                args.get('path')
             result = TOOLS[name](**args) # we now run the tool call, and get the result.
 
             if on_event:

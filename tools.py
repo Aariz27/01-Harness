@@ -1,12 +1,12 @@
 import os
 import subprocess
-
 import dotenv
 import httpx
 
 from skills import read_skill
-
 from context import note_read
+from todos import write_todos
+from permissions import decide
 
 dotenv.load_dotenv()
 
@@ -29,12 +29,24 @@ BASH_TOOL = {
 }
 
 def bash(command: str) -> str:
-    result = subprocess.run(command, shell=True, capture_output=True, text=True)
+    permission = decide(command) # this will return "deny" "ask" or "allow"
+    if permission == "allow":
+        result = subprocess.run(command, shell=True, capture_output=True, text=True)
+        return result.stdout + result.stderr
+    elif permission == "deny":
+        return "Permission deined."
+    else:
+        user_input = input(f"The agent would like to run the following command: {command}" "\n" "enter 1 for yes and 2 for no: ")
+        if user_input == '1':
+            result = subprocess.run(command, shell=True, capture_output=True, text=True)
+            return result.stdout + result.stderr
+        else:
+            return "The user has denied the use of this command."
     # shell=True runs it through the system shell.
     # capture_output=True saves the command’s output instead of printing it directly.
     # text=True gives you that output as regular strings, rather than bytes.
 
-    return result.stdout + result.stderr
+    
 
 READ_FILE_TOOL = {
     "type": "function",
@@ -221,7 +233,51 @@ SEARCH_WEB_TOOL = {
     }
 }
 
-TOOL_SCHEMAS = [BASH_TOOL, READ_FILE_TOOL, READ_SKILL_TOOL, WRITE_FILE_TOOL, STR_REPLACE_TOOL, SEARCH_WEB_TOOL]
+#   • Python dict = JSON "object"
+#   • Python list = JSON "array"
+#   Since write_todo(todos) takes a LIST OF DICTIONARIES, "todos" should be "type": "array", and
+#   its "items" should be "type": "object":
+
+
+WRITE_TODOS_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "write_todos",
+        "description": "Replace the todo list. At most one task may be in_progress.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "todos": {
+                    "type": "array",
+                    "description": "The full list of todo items.",
+                    "items" : {
+                        "type" : "object",
+                        "properties" : {
+                            "content" : {
+                                "type" : "string",
+                                "description" : "What needs to be done."
+                            },
+                            "activeForm": {
+                                "type": "string", "description": "Present-continuous (-ing) form of the task, e.g. 'Reading agent.py'."
+                            },
+                            "status" : {
+                                "type" : "string",
+                                "enum" : ["pending", "in_progress", "done"],
+                                "description" : "Current status of the task."
+                            }
+                        },
+                        "required" : ["content", "activeForm", "status"]
+                    }
+                }
+            },
+            "required": ["todos"]
+        }
+    }
+}
+
+TOOL_SCHEMAS = [BASH_TOOL, READ_FILE_TOOL, READ_SKILL_TOOL, WRITE_FILE_TOOL, STR_REPLACE_TOOL, SEARCH_WEB_TOOL, WRITE_TODOS_TOOL]
+
+CRITICAL_TOOLS = ["bash", "read_file", "str_replace"]
 
 TOOLS = {
     "bash": bash,
@@ -230,4 +286,5 @@ TOOLS = {
     "write_file" : write_file,
     "str_replace": str_replace,
     "search_web": search_web,
+    "write_todos": write_todos,
 }

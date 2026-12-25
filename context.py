@@ -6,6 +6,8 @@ It goes at the end of the message list so as to not break the cached tokens.
 import os
 import subprocess
 from datetime import datetime
+from todos import todos_prompt
+
 SEEN = {} # path -> mtime when the agent last read it so for example:
 # After the agent reads two files, SEEN in memory looks like:
 #     {
@@ -26,25 +28,37 @@ def git_branch():
     )
     return result.stdout.strip() or "(detached)" # strip the whitespace from the output, if its empty -> print detached
 
+def todo_note():
+    """Wrap the todo list in <todo> tags only when there are todos."""
+    text = todos_prompt()
+    if not text:
+        return ""
+    return f"\n<todo>\n{text}\n</todo>"
+
+
 def reminder(): # now we add this into the agents.py file in the messages part
     """The block we append to the users message on every turn."""
-    return{
-        "role" : "user",
-        "content" : (
+    return {
+        "role": "user",
+        "content": (
             "<env>\n"
             f"time: {datetime.now():%Y-%m-%d %H:%M}\n"
             f"git branch: {git_branch()}\n"
             "</env>"
+            f"{todo_note()}"
             f"{stale_note()}"
         ),
     }
+
 
 def stale_note():
     """Warn about files that changed on disk since the agent read them."""
     changed = stale_files() #stale file returns a list of file paths whose modified time on disk no longer matches whats in SEEN 
     if not changed:
         return ""
-    return( 
+    return (
         "\n<system-reminder>\n"
-        "These files changes on disk since you read them. Read them again before editing:\n" + "\n".join(changed) + "\n</system-reminder>"
+        "These files changed on disk since you read them. Read them again before editing:\n"
+        + "\n".join(changed)
+        + "\n</system-reminder>"
     )
