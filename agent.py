@@ -1,11 +1,8 @@
 from llm import SYSTEM_PROMPT, call_llm
-from tools import TOOLS, CRITICAL_TOOLS
+from tools import TOOLS
 import json
 from context import reminder
-from datetime import datetime
-from permissions import PROJECT
-from permissions import PROTECTED
-from pathlib import Path
+from permissions import check_permission
 
 
 messages = [
@@ -68,9 +65,17 @@ def run_agent(user_input, on_event=None):
                     "arguments": args,
                 })
 
-            if name in CRITICAL_TOOLS:
-                args.get('path')
-            result = TOOLS[name](**args) # we now run the tool call, and get the result.
+            verdict = check_permission(name, args) # So this is the function that we created in the permission file to do the permission check 
+            if verdict == "deny":
+                result = f"Permission denied for {name}({args})." # So this will obviously just deny the tool call, but it doesn't exit the loop. So the model the model will read that the permission has been denied, but now the user can input a new prompt if there are no more tool calls to be made
+            elif verdict == "ask":
+                answer = input(f"Allow {name}({args})? [y/n]: ").strip().lower() # It asks the user when the verdict is to ask, and then if the answer is yes from the user, it just runs it if the answer is no, it denies it and tells the agent and if it's none of these things, which means that the check permissions function doesn't return deny or ask, so it returns allow then the tool call will just run as normal
+                if answer == "y":
+                    result = TOOLS[name](**args)
+                else:
+                    result = f"User denied {name}({args})."
+            else:
+                result = TOOLS[name](**args)
 
             if on_event:
                 on_event({

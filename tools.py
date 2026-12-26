@@ -6,6 +6,7 @@ import httpx
 from skills import read_skill
 from context import note_read
 from todos import write_todos
+from plans import enter_plan_mode, submit_plan
 from permissions import decide
 
 dotenv.load_dotenv()
@@ -275,9 +276,48 @@ WRITE_TODOS_TOOL = {
     }
 }
 
-TOOL_SCHEMAS = [BASH_TOOL, READ_FILE_TOOL, READ_SKILL_TOOL, WRITE_FILE_TOOL, STR_REPLACE_TOOL, SEARCH_WEB_TOOL, WRITE_TODOS_TOOL]
+# The actual function for the enter plan mode and the submit plan tool, the functions for these are inside the plan.py file
+ENTER_PLAN_MODE_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "enter_plan_mode",
+        "description": "Enter plan mode to inspect the codebase and write plan.md before making changes.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    }
+}
 
-CRITICAL_TOOLS = ["bash", "read_file", "str_replace"]
+# So what you'll notice is for the function above and the function below we're not passing any parameters at all because we defined them in the permissions py file. so for the enter plan mode, it doesn't really need to pass in anything and just submit a plan that function already submits the only plan file that exists, which is the plan MD file. So the agent doesn't necessarily have to pass that parameter to it because the function to submit already picks the only one that will exist.
+
+SUBMIT_PLAN_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "submit_plan",
+        "description": "Submit plan.md to the user for approval, editing, or rejection.",
+        "parameters": {
+            "type": "object",
+            "properties": {},
+            "required": []
+        }
+    }
+}
+
+TOOL_SCHEMAS = [
+    BASH_TOOL,
+    READ_FILE_TOOL,
+    READ_SKILL_TOOL,
+    WRITE_FILE_TOOL,
+    STR_REPLACE_TOOL,
+    SEARCH_WEB_TOOL,
+    WRITE_TODOS_TOOL,
+    ENTER_PLAN_MODE_TOOL,
+    SUBMIT_PLAN_TOOL,
+]
+
+CRITICAL_TOOLS = ["read_file", "str_replace", "write_file"]
 
 TOOLS = {
     "bash": bash,
@@ -287,4 +327,6 @@ TOOLS = {
     "str_replace": str_replace,
     "search_web": search_web,
     "write_todos": write_todos,
+    "enter_plan_mode": enter_plan_mode,
+    "submit_plan": submit_plan,
 }
