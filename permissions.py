@@ -16,7 +16,7 @@ PROTECTED = {
     (PROJECT / name).resolve()
     for name in [
         "agent.py", "llm.py", "run.py", "tools.py", "context.py",
-        "todos.py", "skills.py", "permissions.py", "plans.py", ".env",
+        "todos.py", "skills.py", "permissions.py", "plans.py", "sandbox.py", ".env",
     ]
 }
 
@@ -71,6 +71,7 @@ BASH_RULES = {
     "*skills.py*": "deny",
     "*permissions.py*": "deny",
     "*plans.py*": "deny",
+    "*sandbox.py*": "deny",
     "*.env*": "deny",
 }
 
@@ -100,8 +101,11 @@ def decide(command):
 
 def check_permission(name, args): # So this will be wired into the agent py file right before a tool is called because this function will take in the name of that tool and the arguments
     path = args.get("path") # We know that arguments is a dictionary because of the way we wrote the schematic for the tool called inside the toolspy file, and so now what McCalling get path, what we're basically checking is the value for the key that's named path, which is the actual obvious like it's the path name, the actual path.
-    if name in FILE_TOOLS and path:
-        if Path(path).resolve() in PROTECTED:
+    if name in FILE_TOOLS and path: # Only run these checks if the tool is one of {"read_file", "write_file", "str_replace"} and path is not None or empty.
+        resolved = Path(path).resolve() # Turns whatever messy path the agent passed (like "./agent.py" or "../../etc/passwd") into its one true, full path
+        if not resolved.is_relative_to(PROJECT): # is this file outside my project folder?
+            return "deny"
+        if resolved in PROTECTED:
             return "deny"
 
     if is_plan_mode(): # So this is where we use the helper function

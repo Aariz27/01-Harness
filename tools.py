@@ -6,8 +6,9 @@ import httpx
 from skills import read_skill
 from context import note_read
 from todos import write_todos
-from plans import enter_plan_mode, submit_plan
-from permissions import decide
+from plans import enter_plan_mode, is_plan_mode, submit_plan
+from permissions import PROTECTED
+from sandbox import run_sandboxed
 
 dotenv.load_dotenv()
 
@@ -30,19 +31,8 @@ BASH_TOOL = {
 }
 
 def bash(command: str) -> str:
-    permission = decide(command) # this will return "deny" "ask" or "allow"
-    if permission == "allow":
-        result = subprocess.run(command, shell=True, capture_output=True, text=True)
-        return result.stdout + result.stderr
-    elif permission == "deny":
-        return "Permission deined."
-    else:
-        user_input = input(f"The agent would like to run the following command: {command}" "\n" "enter 1 for yes and 2 for no: ")
-        if user_input == '1':
-            result = subprocess.run(command, shell=True, capture_output=True, text=True)
-            return result.stdout + result.stderr
-        else:
-            return "The user has denied the use of this command."
+    mode = "read-only" if is_plan_mode() else "workspace-write" # If plan mode is on, use "read-only"; otherwise use "workspace-write". Then hand the command to run_sandboxed.
+    return run_sandboxed(command, mode=mode, protected=PROTECTED)
     # shell=True runs it through the system shell.
     # capture_output=True saves the command’s output instead of printing it directly.
     # text=True gives you that output as regular strings, rather than bytes.
