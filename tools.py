@@ -1,4 +1,5 @@
 import os
+import shlex
 import subprocess
 import dotenv
 import httpx
@@ -295,6 +296,34 @@ SUBMIT_PLAN_TOOL = {
     }
 }
 
+def browser(command: str) -> str: #Takes the playwright-cli subcommand string from the model, e.g. "fill e2 'hello world'" or "open https://example.com --headed --browser=chrome".
+    args = shlex.split(command) # shlex is Python's built-in shell-style splitter. Unlike plain .split(), it keeps quoted text together as one item: • Plain .split(): "fill e2 'hello world'".split() → ["fill", "e2", "'hello", "world'"] (broken!) • shlex.split(): shlex.split("fill e2 'hello world'") → ["fill", "e2", "hello world"] (clean!)
+    result = subprocess.run(
+        ["playwright-cli", *args], # A single * unpacks a list into another list (just like ** unpacks a dict into key=value).
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout + result.stderr
+
+
+BROWSER_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "browser",
+        "description": "Run a playwright-cli command to control a real browser (e.g. 'open https://example.com --headed --browser=chrome', 'snapshot', 'click e1', 'screenshot --filename=page.png', 'close').",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "string",
+                    "description": "The playwright-cli subcommand and arguments (without the leading 'playwright-cli')."
+                }
+            },
+            "required": ["command"]
+        }
+    }
+}
+
 TOOL_SCHEMAS = [
     BASH_TOOL,
     READ_FILE_TOOL,
@@ -305,6 +334,7 @@ TOOL_SCHEMAS = [
     WRITE_TODOS_TOOL,
     ENTER_PLAN_MODE_TOOL,
     SUBMIT_PLAN_TOOL,
+    BROWSER_TOOL,
 ]
 
 CRITICAL_TOOLS = ["read_file", "str_replace", "write_file"]
@@ -319,4 +349,5 @@ TOOLS = {
     "write_todos": write_todos,
     "enter_plan_mode": enter_plan_mode,
     "submit_plan": submit_plan,
+    "browser": browser,
 }

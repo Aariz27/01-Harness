@@ -7,14 +7,14 @@ PROJECT = Path.cwd().resolve() # So again, this is just creating the current pro
 
 
 
-def build_profile(mode="workspace-write", protected=()):
-    rules = [
-        "(version 1)",
-        "(allow default)",
-        "(deny network*)",
-        "(deny file-write*)",
-        '(allow file-write* (literal "/dev/null"))',
-        '(allow file-write* (subpath "/private/tmp"))',
+def build_profile(mode="workspace-write", protected=()): # creates a default mode of "workspace-write" and a default empty protected tuple
+    rules = [ # the following list of commands are written in SBPL (Seatbelt Profile Language) — Apple's built-in mini-language for sandbox-exec.
+        "(version 1)", # required header line for macOS's sandbox format.
+        "(allow default)", # start by allowing normal OS operations (running Python, reading /bin, /usr, etc.)
+        "(deny network*)", # block all internet/network access. We will make an exception for this when the user makes a request that requires the web fecth tool and/or web browser automation
+        "(deny file-write*)", # block writing/deleting files anywhere on your Mac.
+        '(allow file-write* (literal "/dev/null"))', # Allow writing to the exact file /dev/null. This is because dev/null files are data sinks
+        '(allow file-write* (subpath "/private/tmp"))', # Allow writing anywhere inside /private/tmp. Because those files are scratch pads for the agents
     ]
 
     if mode == "workspace-write":
