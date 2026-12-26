@@ -16,7 +16,7 @@ PROTECTED = {
     (PROJECT / name).resolve()
     for name in [
         "agent.py", "llm.py", "run.py", "tools.py", "context.py",
-        "todos.py", "skills.py", "permissions.py", "plans.py", "sandbox.py", ".env",
+        "todos.py", "skills.py", "permissions.py", "plans.py", "sandbox.py", "subagents.py", ".env",
     ]
 }
 
@@ -72,6 +72,7 @@ BASH_RULES = {
     "*permissions.py*": "deny",
     "*plans.py*": "deny",
     "*sandbox.py*": "deny",
+    "*subagents.py*": "deny",
     "*.env*": "deny",
 }
 

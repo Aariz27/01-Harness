@@ -40,11 +40,11 @@ The skills you have available and what they do are:
 #     {"role": "user", "content": user_input}
 # ]
 
-def call_llm(messages):
+def call_llm(messages, tools=None): # optional tools param so maing agent can access all tools
     response = client.chat.completions.create(
         model="qwen3-coder-30b-a3b-instruct",
         messages=messages,
-        tools=TOOL_SCHEMAS
+        tools=TOOL_SCHEMAS if tools is None else tools,
     )
 
     message = response.choices[0].message # sets the message variable to the first message in the response.choices list, which is the model's response to the user's input. The model's response is a message object that contains the model's output, any tool calls it made, and other metadata about the response. For example, if the model's response is "Hello, world!", then message.content would be "Hello, world!" and message.tool_calls would be an empty list because the model did not call any tools. 

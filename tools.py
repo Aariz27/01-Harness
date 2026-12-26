@@ -10,6 +10,7 @@ from todos import write_todos
 from plans import enter_plan_mode, is_plan_mode, submit_plan
 from permissions import PROTECTED
 from sandbox import run_sandboxed
+from subagents import run_subagent
 
 dotenv.load_dotenv()
 
@@ -324,6 +325,28 @@ BROWSER_TOOL = {
     }
 }
 
+RUN_SUBAGENT_TOOL = {
+    "type": "function",
+    "function": {
+        "name": "run_subagent",
+        "description": "Delegate an isolated subtask to a fresh subagent with no shared conversation history and get back its concise final answer.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "task": {
+                    "type": "string",
+                    "description": "Clear description of the task for the subagent to complete."
+                },
+                "system_prompt": {
+                    "type": "string",
+                    "description": "Optional custom system prompt for the subagent."
+                }
+            },
+            "required": ["task"]
+        }
+    }
+}
+
 TOOL_SCHEMAS = [
     BASH_TOOL,
     READ_FILE_TOOL,
@@ -335,6 +358,7 @@ TOOL_SCHEMAS = [
     ENTER_PLAN_MODE_TOOL,
     SUBMIT_PLAN_TOOL,
     BROWSER_TOOL,
+    RUN_SUBAGENT_TOOL,
 ]
 
 CRITICAL_TOOLS = ["read_file", "str_replace", "write_file"]
@@ -350,4 +374,5 @@ TOOLS = {
     "enter_plan_mode": enter_plan_mode,
     "submit_plan": submit_plan,
     "browser": browser,
+    "run_subagent": run_subagent,
 }
